@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="True Phonetics v4 — Learn phonetic sounds. Minimal, fast, offline-ready.">
+  <title>True Phonetics v4</title>
+  <style>
+    /* ===================== RESET ===================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+
+    /* ===================== BASE ===================== */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #fff;
+      color: #000;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ===================== LAYOUT ===================== */
+    .container { max-width: 740px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+    /* ===================== HEADER ===================== */
+    header {
+      border-bottom: 2px solid #000;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    header p.tagline {
+      font-size: 0.85rem;
+      color: #555;
+      margin-top: 0.15rem;
+    }
+    .progress-summary {
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .progress-bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: #eee;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #000;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .progress-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-reset {
+      font-size: 0.7rem;
+      color: #888;
+      background: none;
+      border: 1px solid #ccc;
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-reset:hover { border-color: #000; color: #000; }
+
+    /* ===================== FILTER TABS ===================== */
+    .filter-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      padding: 0.3rem 0.8rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1.5px solid #000;
+      border-radius: 2px;
+      background: #fff;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .tab.active { background: #000; color: #fff; }
+    .tab:hover:not(.active) { background: #f0f0f0; }
+
+    /* ===================== SOUND GRID ===================== */
+    .sound-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ===================== SOUND CARD ===================== */
+    .sound-card {
+      border: 1.5px solid #000;
+      border-radius: 4px;
+      padding: 1rem;
+      position: relative;
+      transition: background 0.15s;
+    }
+    .sound-card.mastered {
+      border-color: #000;
+      background: #f8f8f8;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+    .ipa-symbol {
+      font-size: 2.4rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .mastered-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      padding: 0.15rem 0.45rem;
+      border-radius: 2px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .sound-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .sound-example {
+      font-size: 0.82rem;
+      color: #555;
+      margin-bottom: 0.5rem;
+    }
+    .sound-example strong { color: #000; }
+    .sound-desc {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-bottom: 0.75rem;
+      color: #222;
+    }
+    .sound-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.75rem;
+    }
+    .word-chip {
+      font-size: 0.72rem;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      background: #fafafa;
+    }
+
+    /* ===================== CARD ACTIONS ===================== */
+    .card-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border: 1.5px solid #000;
+      border-radius: 3px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f0f0f0; }
+    .btn-primary { background: #000; color: #fff; border-color: #000; }
+    .btn-primary:hover { background: #333; }
+    .btn-record { border-color: #000; }
+    .btn-record.recording { background: #000; color: #fff; animation: pulse-border 1s infinite; }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0.3); }
+      50% { box-shadow: 0 0 0 4px rgba(0,0,0,0.1); }
+    }
+    .btn-done { border-color: #000; }
+    .btn-done.active { background: #000; color: #fff; }
+    .btn-play-rec { border-color: #888; color: #555; }
+    .btn-play-rec:hover { border-color: #000; color: #000; }
+
+    /* ===================== CATEGORY LABEL ===================== */
+    .category-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 0.25rem;
+    }
+
+    /* ===================== SECTION HEADER ===================== */
+    .section-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #888;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 0.4rem;
+      margin-bottom: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    .section-header:first-child { margin-top: 0; }
+
+    /* ===================== FOOTER ===================== */
+    footer {
+      border-top: 1px solid #eee;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      font-size: 0.75rem;
+      color: #aaa;
+      text-align: center;
+    }
+    footer a { color: #888; text-decoration: none; }
+    footer a:hover { color: #000; }
+
+    /* ===================== NOTIFICATION ===================== */
+    .notif {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000;
+      color: #fff;
+      padding: 0.5rem 1.2rem;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 999;
+    }
+    .notif.show { opacity: 1; }
+
+    /* ===================== RESPONSIVE ===================== */
+    @media (max-width: 480px) {
+      .sound-grid { grid-template-columns: 1fr; }
+      .ipa-symbol { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <h1>True Phonetics <span style="font-weight:300">v4</span></h1>
+    <p class="tagline">Learn every English sound. One phoneme at a time.</p>
+    <div class="progress-summary">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <span class="progress-label" id="progressLabel">0 / 44 mastered</span>
+      <button class="btn-reset" onclick="resetProgress()">Reset</button>
+    </div>
+  </header>
+
+  <!-- ===== FILTER TABS ===== -->
+  <div class="filter-tabs" id="filterTabs">
+    <button class="tab active" data-filter="all" onclick="setFilter('all', this)">All (44)</button>
+    <button class="tab" data-filter="vowel" onclick="setFilter('vowel', this)">Vowels (15)</button>
+    <button class="tab" data-filter="diphthong" onclick="setFilter('diphthong', this)">Diphthongs (5)</button>
+    <button class="tab" data-filter="consonant" onclick="setFilter('consonant', this)">Consonants (24)</button>
+    <button class="tab" data-filter="mastered" onclick="setFilter('mastered', this)">✓ Mastered</button>
+    <button class="tab" data-filter="unmastered" onclick="setFilter('unmastered', this)">Not Yet</button>
+  </div>
+
+  <!-- ===== SOUND GRID ===== -->
+  <div id="soundGrid"></div>
+
+</div>
+
+<!-- ===== NOTIFICATION ===== -->
+<div class="notif" id="notif"></div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <p>True Phonetics v4 &mdash; <a href="https://truephonetics.com" target="_blank">truephonetics.com</a></p>
+  <p style="margin-top:0.3rem">Progress saved in your browser. Works offline.</p>
+</footer>
+
+<script>
+// ============================================================
+// PHONEME DATA — 44 English phonemes (IPA)
+// ============================================================
+const PHONEMES = [
+  // ——————— MONOPHTHONG VOWELS ———————
+  {
+    id: 'iː', ipa: '/iː/', name: 'Long EE', category: 'vowel',
+    example: 'see', words: ['see', 'feet', 'tree', 'be', 'key'],
+    desc: 'Tongue high and front, lips spread slightly. Hold it long. Think of the sound you make at the dentist.',
+    articulation: 'Tongue tip near bottom front teeth. Lips stretched into a slight smile. Voiced.',
+    ttsWord: 'see'
+  },
+  {
+    id: 'ɪ', ipa: '/ɪ/', name: 'Short I', category: 'vowel',
+    example: 'sit', words: ['sit', 'bit', 'with', 'win', 'film'],
+    desc: 'Like /iː/ but shorter and more relaxed. Tongue high-front but not tense. Very common in English.',
+    articulation: 'Tongue near front-high but relaxed. Mouth slightly open. Voiced.',
+    ttsWord: 'sit'
+  },
+  {
+    id: 'e', ipa: '/e/', name: 'Short E', category: 'vowel',
+    example: 'bed', words: ['bed', 'red', 'ten', 'get', 'said'],
+    desc: 'Mid-front vowel. Jaw drops slightly from /ɪ/. Tongue mid-height, front of mouth.',
+    articulation: 'Tongue mid-front. Mouth half-open. Lips neutral. Voiced.',
+    ttsWord: 'bed'
+  },
+  {
+    id: 'æ', ipa: '/æ/', name: 'Flat A', category: 'vowel',
+    example: 'cat', words: ['cat', 'hat', 'man', 'bad', 'apple'],
+    desc: 'Mouth fully open, tongue low and front. The "æ" sound is one of English\'s most distinctive vowels. Many learners confuse it with /e/ or /ɑː/.',
+    articulation: 'Jaw drops wide. Tongue pushed forward and low. Lips spread wide. Voiced.',
+    ttsWord: 'cat'
+  },
+  {
+    id: 'ʌ', ipa: '/ʌ/', name: 'Short U', category: 'vowel',
+    example: 'cup', words: ['cup', 'but', 'sun', 'love', 'blood'],
+    desc: 'Central mid vowel. Tongue relaxed in center of mouth. This is the "uh" sound — extremely common in English unstressed syllables.',
+    articulation: 'Tongue central and low-mid. Jaw slightly open. Lips neutral. Voiced.',
+    ttsWord: 'cup'
+  },
+  {
+    id: 'ɑː', ipa: '/ɑː/', name: 'Long AH', category: 'vowel',
+    example: 'father', words: ['father', 'palm', 'spa', 'car', 'start'],
+    desc: 'Mouth wide open, tongue low and back. The "ahhh" you say at the doctor. Long and open.',
+    articulation: 'Jaw drops fully. Tongue back and low. Lips relaxed and open wide. Voiced.',
+    ttsWord: 'father'
+  },
+  {
+    id: 'ɒ', ipa: '/ɒ/', name: 'Short O', category: 'vowel',
+    example: 'lot', words: ['lot', 'hot', 'top', 'dog', 'got'],
+    desc: 'British English "o" in "lot". Open back rounded. American English uses /ɑː/ instead. Lips slightly rounded.',
+    articulation: 'Jaw wide open. Tongue back. Lips slightly rounded. Voiced.',
+    ttsWord: 'lot'
+  },
+  {
+    id: 'ɔː', ipa: '/ɔː/', name: 'AW Sound', category: 'vowel',
+    example: 'law', words: ['law', 'caught', 'tall', 'war', 'board'],
+    desc: 'Mid-back rounded vowel. Lips form an "O" shape. Back of tongue raised toward soft palate. Longer than /ɒ/.',
+    articulation: 'Lips rounded and open. Tongue back and mid-high. Voiced.',
+    ttsWord: 'law'
+  },
+  {
+    id: 'ʊ', ipa: '/ʊ/', name: 'Short OO', category: 'vowel',
+    example: 'book', words: ['book', 'put', 'could', 'wood', 'good'],
+    desc: 'Like /uː/ but shorter and more relaxed. Don\'t fully round your lips. Think "look" not "loom".',
+    articulation: 'Tongue high-back, slightly relaxed. Lips loosely rounded. Voiced.',
+    ttsWord: 'book'
+  },
+  {
+    id: 'uː', ipa: '/uː/', name: 'Long OO', category: 'vowel',
+    example: 'food', words: ['food', 'moon', 'blue', 'true', 'shoe'],
+    desc: 'Tongue high and back, lips fully rounded and protruded. Long vowel. The "oo" in "moon".',
+    articulation: 'Lips rounded and pushed forward. Tongue high-back. Hold it long. Voiced.',
+    ttsWord: 'food'
+  },
+  {
+    id: 'ɜː', ipa: '/ɜː/', name: 'ER Sound', category: 'vowel',
+    example: 'bird', words: ['bird', 'word', 'nurse', 'turn', 'learn'],
+    desc: 'Central mid vowel — the "uh" in "bird". In British English, the R is not pronounced. Tongue in a neutral, central position.',
+    articulation: 'Tongue central-mid. Lips neutral/slightly rounded. No R curl (RP). Long. Voiced.',
+    ttsWord: 'bird'
+  },
+  {
+    id: 'ə', ipa: '/ə/', name: 'Schwa', category: 'vowel',
+    example: 'about', words: ['about', 'the', 'sofa', 'comma', 'again'],
+    desc: 'THE most common sound in English. Completely neutral and unstressed — just a quick "uh". Every unstressed syllable tends toward this.',
+    articulation: 'Tongue central, fully relaxed. Mouth slightly open. Short and unstressed. Voiced.',
+    ttsWord: 'about'
+  },
+  {
+    id: 'ɪə', ipa: '/ɪə/', name: 'EAR', category: 'vowel',
+    example: 'near', words: ['near', 'ear', 'here', 'fear', 'beer'],
+    desc: 'Starts like /ɪ/ then glides to schwa /ə/. British English centering diphthong. "Near" = /nɪə/.',
+    articulation: 'Start tongue high-front, glide to center-mid. Voiced.',
+    ttsWord: 'near'
+  },
+  {
+    id: 'eə', ipa: '/eə/', name: 'AIR', category: 'vowel',
+    example: 'air', words: ['air', 'care', 'bear', 'wear', 'there'],
+    desc: 'Starts like /e/ then glides to schwa /ə/. Centering diphthong. "Air" = /eə/.',
+    articulation: 'Start tongue mid-front, glide to center. Voiced.',
+    ttsWord: 'air'
+  },
+  {
+    id: 'ʊə', ipa: '/ʊə/', name: 'CURE', category: 'vowel',
+    example: 'cure', words: ['cure', 'pure', 'tour', 'poor', 'sure'],
+    desc: 'Starts like /ʊ/ then glides to schwa /ə/. Centering diphthong. Often merged with /ɔː/ in modern speech.',
+    articulation: 'Start tongue high-back rounded, glide to center. Voiced.',
+    ttsWord: 'cure'
+  },
+
+  // ——————— DIPHTHONGS ———————
+  {
+    id: 'eɪ', ipa: '/eɪ/', name: 'AY', category: 'diphthong',
+    example: 'day', words: ['day', 'make', 'rain', 'say', 'eight'],
+    desc: 'Glides from /e/ to /ɪ/. Start mid-front, glide upward. "Day", "late", "rain".',
+    articulation: 'Begin at /e/ position, tongue glides up toward /ɪ/. Voiced.',
+    ttsWord: 'day'
+  },
+  {
+    id: 'aɪ', ipa: '/aɪ/', name: 'MY', category: 'diphthong',
+    example: 'my', words: ['my', 'time', 'night', 'fly', 'side'],
+    desc: 'Glides from low /a/ up to /ɪ/. Wide mouth opening then tongue glides high. "My", "night", "time".',
+    articulation: 'Start jaw open low, glide tongue to high-front position. Voiced.',
+    ttsWord: 'my'
+  },
+  {
+    id: 'ɔɪ', ipa: '/ɔɪ/', name: 'OY', category: 'diphthong',
+    example: 'boy', words: ['boy', 'coin', 'joy', 'oil', 'join'],
+    desc: 'Glides from rounded /ɔː/ to /ɪ/. Lips start rounded then spread. "Boy", "coin", "joy".',
+    articulation: 'Start with rounded back vowel, glide to high-front. Voiced.',
+    ttsWord: 'boy'
+  },
+  {
+    id: 'aʊ', ipa: '/aʊ/', name: 'OW', category: 'diphthong',
+    example: 'now', words: ['now', 'how', 'out', 'south', 'loud'],
+    desc: 'Glides from low /a/ to rounded /ʊ/. Mouth opens wide then rounds. "Now", "out", "loud".',
+    articulation: 'Start jaw open wide, lips round and close toward /ʊ/. Voiced.',
+    ttsWord: 'now'
+  },
+  {
+    id: 'əʊ', ipa: '/əʊ/', name: 'OH', category: 'diphthong',
+    example: 'go', words: ['go', 'home', 'slow', 'know', 'phone'],
+    desc: 'Glides from schwa /ə/ to /ʊ/. Neutral start, then lips round. British "go". American uses a different vowel.',
+    articulation: 'Start neutral center, glide to high-back rounded. Voiced.',
+    ttsWord: 'go'
+  },
+
+  // ——————— CONSONANTS — STOPS ———————
+  {
+    id: 'p', ipa: '/p/', name: 'P', category: 'consonant',
+    example: 'pen', words: ['pen', 'cup', 'stop', 'apple', 'spot'],
+    desc: 'Voiceless bilabial plosive. Both lips together → burst of air. In English, /p/ at word start is aspirated (puff of air). Test: hold paper in front of mouth.',
+    articulation: 'Lips seal together. Build air pressure. Release suddenly. No voice.',
+    ttsWord: 'pen'
+  },
+  {
+    id: 'b', ipa: '/b/', name: 'B', category: 'consonant',
+    example: 'bed', words: ['bed', 'job', 'cab', 'able', 'web'],
+    desc: 'Voiced bilabial plosive. Exactly like /p/ but add voice (vocal cord vibration). Feel your throat vibrate.',
+    articulation: 'Lips seal together. Release with voice. Your throat hums.',
+    ttsWord: 'bed'
+  },
+  {
+    id: 't', ipa: '/t/', name: 'T', category: 'consonant',
+    example: 'ten', words: ['ten', 'cat', 'start', 'water', 'city'],
+    desc: 'Voiceless alveolar plosive. Tongue tip touches the alveolar ridge (just behind top teeth). Aspiration at word start. American English: /t/ between vowels often becomes a flap [ɾ] (like "butter").',
+    articulation: 'Tongue tip on alveolar ridge. Release suddenly. No voice.',
+    ttsWord: 'ten'
+  },
+  {
+    id: 'd', ipa: '/d/', name: 'D', category: 'consonant',
+    example: 'dog', words: ['dog', 'bad', 'end', 'under', 'wide'],
+    desc: 'Voiced alveolar plosive. Like /t/ but add voice. Tongue tip on ridge, voice on release.',
+    articulation: 'Tongue tip on alveolar ridge. Release with voice. Throat vibrates.',
+    ttsWord: 'dog'
+  },
+  {
+    id: 'k', ipa: '/k/', name: 'K', category: 'consonant',
+    example: 'cat', words: ['cat', 'back', 'skill', 'keep', 'quick'],
+    desc: 'Voiceless velar plosive. Back of tongue rises to touch the velum (soft palate). Further back in the mouth than T. Aspirated at word start.',
+    articulation: 'Back of tongue touches soft palate. Release with air burst. No voice.',
+    ttsWord: 'cat'
+  },
+  {
+    id: 'g', ipa: '/g/', name: 'G', category: 'consonant',
+    example: 'get', words: ['get', 'big', 'flag', 'go', 'bag'],
+    desc: 'Voiced velar plosive. Like /k/ but voiced. Back of tongue on velum with vibration. Feel the difference in your throat.',
+    articulation: 'Back of tongue touches soft palate. Release with voice.',
+    ttsWord: 'get'
+  },
+
+  // ——————— CONSONANTS — FRICATIVES ———————
+  {
+    id: 'f', ipa: '/f/', name: 'F', category: 'consonant',
+    example: 'fan', words: ['fan', 'off', 'left', 'phone', 'brief'],
+    desc: 'Voiceless labiodental fricative. Upper teeth touch lower lip. Air flows creating friction. No voice.',
+    articulation: 'Upper teeth on lower lip. Push air through gap. No vibration.',
+    ttsWord: 'fan'
+  },
+  {
+    id: 'v', ipa: '/v/', name: 'V', category: 'consonant',
+    example: 'van', words: ['van', 'love', 'give', 'voice', 'of'],
+    desc: 'Voiced labiodental fricative. Identical to /f/ but add voice. Upper teeth on lower lip, throat vibrates.',
+    articulation: 'Upper teeth on lower lip. Push air through with voice. Throat vibrates.',
+    ttsWord: 'van'
+  },
+  {
+    id: 'θ', ipa: '/θ/', name: 'TH (thin)', category: 'consonant',
+    example: 'thin', words: ['thin', 'both', 'teeth', 'think', 'math'],
+    desc: 'Voiceless dental fricative. Tongue tip between or just behind top and bottom teeth. Blow air over tongue. No voice. Think "thin" not "tin".',
+    articulation: 'Tongue tip touches or peeks between teeth. Airflow over tongue. No voice.',
+    ttsWord: 'thin'
+  },
+  {
+    id: 'ð', ipa: '/ð/', name: 'TH (this)', category: 'consonant',
+    example: 'this', words: ['this', 'the', 'mother', 'breathe', 'with'],
+    desc: 'Voiced dental fricative. Like /θ/ but add voice. Tongue between teeth, throat vibrates. "This" vs "thin" — feel the difference.',
+    articulation: 'Tongue tip between teeth. Airflow with voice. Throat hums.',
+    ttsWord: 'this'
+  },
+  {
+    id: 's', ipa: '/s/', name: 'S', category: 'consonant',
+    example: 'sun', words: ['sun', 'bus', 'this', 'see', 'cents'],
+    desc: 'Voiceless alveolar fricative. Tongue near alveolar ridge (not touching). Air forced over tongue tip creating a hiss. Lips slightly spread.',
+    articulation: 'Tongue near ridge (groove in center). Airflow creates hiss. No voice.',
+    ttsWord: 'sun'
+  },
+  {
+    id: 'z', ipa: '/z/', name: 'Z', category: 'consonant',
+    example: 'zoo', words: ['zoo', 'jazz', 'does', 'zero', 'zone'],
+    desc: 'Voiced alveolar fricative. Like /s/ but add voice. The buzz of a bee. Place your fingers on your throat — /z/ vibrates, /s/ doesn\'t.',
+    articulation: 'Same as /s/ but vocal cords engaged. Creates a buzzing hiss.',
+    ttsWord: 'zoo'
+  },
+  {
+    id: 'ʃ', ipa: '/ʃ/', name: 'SH', category: 'consonant',
+    example: 'ship', words: ['ship', 'fish', 'nation', 'she', 'wish'],
+    desc: 'Voiceless postalveolar fricative. Tongue slightly further back than /s/. Lips rounded slightly. The "shh" sound.',
+    articulation: 'Tongue just behind alveolar ridge. Lips slightly rounded. Air creates SHHHH. No voice.',
+    ttsWord: 'ship'
+  },
+  {
+    id: 'ʒ', ipa: '/ʒ/', name: 'ZH', category: 'consonant',
+    example: 'vision', words: ['vision', 'measure', 'genre', 'usual', 'beige'],
+    desc: 'Voiced postalveolar fricative. Like /ʃ/ but voiced. The "zh" sound in "vision", "measure". Rare in English, but important.',
+    articulation: 'Like SH but with voice engaged. Buzzing SHHHH sound.',
+    ttsWord: 'vision'
+  },
+  {
+    id: 'h', ipa: '/h/', name: 'H', category: 'consonant',
+    example: 'hat', words: ['hat', 'behind', 'who', 'hello', 'ahead'],
+    desc: 'Voiceless glottal fricative. Just a breath of air — the vocal tract shapes the upcoming vowel while air rushes through. No tongue or lip contact.',
+    articulation: 'Open vocal tract. Exhale breath before the vowel. Minimal constriction.',
+    ttsWord: 'hat'
+  },
+
+  // ——————— CONSONANTS — AFFRICATES ———————
+  {
+    id: 'tʃ', ipa: '/tʃ/', name: 'CH', category: 'consonant',
+    example: 'chip', words: ['chip', 'teach', 'watch', 'chance', 'nature'],
+    desc: 'Voiceless postalveolar affricate. Combines /t/ + /ʃ/. Tongue on ridge → release into SH. One sound, not two.',
+    articulation: 'Tongue seals on alveolar ridge. Release into SH friction. No voice.',
+    ttsWord: 'chip'
+  },
+  {
+    id: 'dʒ', ipa: '/dʒ/', name: 'J', category: 'consonant',
+    example: 'jam', words: ['jam', 'age', 'bridge', 'judge', 'giant'],
+    desc: 'Voiced postalveolar affricate. Combines /d/ + /ʒ/. Like /tʃ/ but voiced. "Jam", "age", "bridge".',
+    articulation: 'Tongue seals on ridge. Release into ZH friction with voice.',
+    ttsWord: 'jam'
+  },
+
+  // ——————— CONSONANTS — NASALS ———————
+  {
+    id: 'm', ipa: '/m/', name: 'M', category: 'consonant',
+    example: 'man', words: ['man', 'sum', 'swim', 'home', 'lamp'],
+    desc: 'Bilabial nasal. Lips sealed, air flows through nose. Voice on. Hum with lips closed — that\'s /m/.',
+    articulation: 'Lips pressed together. Velum lowered, air through nose. Voice on. Hum.',
+    ttsWord: 'man'
+  },
+  {
+    id: 'n', ipa: '/n/', name: 'N', category: 'consonant',
+    example: 'net', words: ['net', 'sun', 'on', 'snow', 'can'],
+    desc: 'Alveolar nasal. Tongue tip on alveolar ridge, lips open, air through nose. Voice on.',
+    articulation: 'Tongue tip seals on ridge. Air flows through nose. Voice on.',
+    ttsWord: 'net'
+  },
+  {
+    id: 'ŋ', ipa: '/ŋ/', name: 'NG', category: 'consonant',
+    example: 'sing', words: ['sing', 'think', 'wrong', 'ring', 'blank'],
+    desc: 'Velar nasal. Back of tongue on soft palate, air through nose. "Sing" ends in /ŋ/ — no "g" sound in English "ng". Common mistake: adding a /g/ at the end.',
+    articulation: 'Back of tongue on velum. Air through nose. Voice on. No final G in English.',
+    ttsWord: 'sing'
+  },
+
+  // ——————— CONSONANTS — APPROXIMANTS ———————
+  {
+    id: 'l', ipa: '/l/', name: 'L', category: 'consonant',
+    example: 'leg', words: ['leg', 'bell', 'full', 'feel', 'milk'],
+    desc: 'Lateral approximant. Tongue tip on alveolar ridge, air flows around the sides of the tongue. "Clear L" at start of words, "Dark L" at end.',
+    articulation: 'Tongue tip on ridge. Air escapes around sides. Voice on.',
+    ttsWord: 'leg'
+  },
+  {
+    id: 'r', ipa: '/r/', name: 'R', category: 'consonant',
+    example: 'red', words: ['red', 'car', 'true', 'river', 'try'],
+    desc: 'Postalveolar approximant. In English (American), tongue tip curls back slightly (retroflex) or bunches. Lips slightly rounded. This is the English R — very different from Spanish/French R.',
+    articulation: 'Tongue tip slightly curled or bunched. Lips slightly rounded. No friction. Voice on.',
+    ttsWord: 'red'
+  },
+  {
+    id: 'w', ipa: '/w/', name: 'W', category: 'consonant',
+    example: 'wet', words: ['wet', 'swim', 'queen', 'away', 'twin'],
+    desc: 'Labio-velar approximant. Round lips tightly, tongue high and back — like /uː/ — then glide into the following vowel. Voice on.',
+    articulation: 'Lips rounded and protruded. Tongue high-back. Glide into next vowel. Voice on.',
+    ttsWord: 'wet'
+  },
+  {
+    id: 'j', ipa: '/j/', name: 'Y', category: 'consonant',
+    example: 'yes', words: ['yes', 'view', 'few', 'you', 'yell'],
+    desc: 'Palatal approximant. Start tongue in /iː/ position — high and front — then glide into the following vowel. Voice on. "Yes" = /j/ + /ɛ/ + /s/.',
+    articulation: 'Tongue high-front like /iː/. Glide immediately into next vowel. Voice on.',
+    ttsWord: 'yes'
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let progress = {};
+let currentFilter = 'all';
+let recordings = {}; // phonemeId → Blob URL
+let mediaRecorders = {}; // phonemeId → MediaRecorder state
+let recordingId = null; // currently recording phoneme
+
+// Load progress from localStorage
+function loadProgress() {
+  try {
+    progress = JSON.parse(localStorage.getItem('tp_v4_progress') || '{}');
+  } catch(e) { progress = {}; }
+}
+
+function saveProgress() {
+  localStorage.setItem('tp_v4_progress', JSON.stringify(progress));
+}
+
+// Load recordings references
+function loadRecordings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('tp_v4_recordings') || '{}');
+    // We only store that a recording exists, not the blob (can't localStorage blobs)
+    recordings = {}; // session-only
+  } catch(e) {}
+}
+
+// ============================================================
+// FILTER
+// ============================================================
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function getFilteredPhonemes() {
+  if (currentFilter === 'mastered') {
+    return PHONEMES.filter(p => progress[p.id]?.mastered);
+  }
+  if (currentFilter === 'unmastered') {
+    return PHONEMES.filter(p => !progress[p.id]?.mastered);
+  }
+  if (currentFilter === 'all') return PHONEMES;
+  return PHONEMES.filter(p => p.category === currentFilter);
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderGrid() {
+  const grid = document.getElementById('soundGrid');
+  const phonemes = getFilteredPhonemes();
+
+  if (phonemes.length === 0) {
+    grid.innerHTML = '<p style="color:#888;font-size:0.85rem;margin-top:1rem">Nothing here yet.</p>';
+    return;
+  }
+
+  // Group by category
+  const groups = {};
+  phonemes.forEach(p => {
+    const cat = p.category;
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(p);
+  });
+
+  const catOrder = ['vowel', 'diphthong', 'consonant'];
+  const catLabels = { vowel: 'Monophthong Vowels', diphthong: 'Diphthongs', consonant: 'Consonants' };
+
+  let html = '';
+  catOrder.forEach(cat => {
+    if (!groups[cat]) return;
+    if (currentFilter === 'all' || currentFilter === 'mastered' || currentFilter === 'unmastered') {
+      html += `<div class="section-header">${catLabels[cat]} (${groups[cat].length})</div>`;
+    }
+    html += '<div class="sound-grid">';
+    groups[cat].forEach(p => { html += renderCard(p); });
+    html += '</div>';
+  });
+
+  grid.innerHTML = html;
+  updateProgress();
+}
+
+function renderCard(p) {
+  const mastered = progress[p.id]?.mastered;
+  const hasRecording = !!recordings[p.id];
+
+  return `
+  <div class="sound-card ${mastered ? 'mastered' : ''}" id="card-${p.id}">
+    <div class="category-label">${p.category}</div>
+    <div class="card-top">
+      <div>
+        <div class="ipa-symbol">${p.ipa}</div>
+        <div class="sound-name">${p.name}</div>
+      </div>
+      ${mastered ? '<span class="mastered-badge">✓ Done</span>' : ''}
+    </div>
+    <div class="sound-example">e.g. <strong>"${p.example}"</strong></div>
+    <div class="sound-desc">${p.desc}</div>
+    <div class="sound-desc" style="color:#666;font-size:0.76rem;margin-top:0.25rem">↪ ${p.articulation}</div>
+    <div class="sound-words">
+      ${p.words.map(w => `<span class="word-chip">${w}</span>`).join('')}
+    </div>
+    <div class="card-actions">
+      <button class="btn btn-primary" onclick="playNative('${p.id}')" title="Hear this sound">
+        ▶ Listen
+      </button>
+      <button class="btn btn-record" id="rec-btn-${p.id}" onclick="toggleRecord('${p.id}')">
+        🎤 Record
+      </button>
+      ${hasRecording ? `<button class="btn btn-play-rec" onclick="playRecording('${p.id}')">▶ Play Mine</button>` : ''}
+      <button class="btn btn-done ${mastered ? 'active' : ''}" onclick="toggleMastered('${p.id}')">
+        ${mastered ? '✓ Mastered' : '+ Mark Done'}
+      </button>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function updateProgress() {
+  const total = PHONEMES.length;
+  const done = PHONEMES.filter(p => progress[p.id]?.mastered).length;
+  const pct = Math.round((done / total) * 100);
+
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${done} / ${total} mastered`;
+}
+
+function toggleMastered(id) {
+  if (progress[id]?.mastered) {
+    delete progress[id];
+    notify('Unmarked');
+  } else {
+    progress[id] = { mastered: true, date: Date.now() };
+    notify('✓ Marked as mastered!');
+  }
+  saveProgress();
+  updateProgress();
+
+  // Update just this card without full re-render
+  const phoneme = PHONEMES.find(p => p.id === id);
+  const cardEl = document.getElementById('card-' + id);
+  if (cardEl && phoneme) {
+    cardEl.outerHTML = renderCard(phoneme);
+  }
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  progress = {};
+  recordings = {};
+  saveProgress();
+  renderGrid();
+  notify('Progress reset');
+}
+
+// ============================================================
+// AUDIO — LISTEN (Web Speech API)
+// ============================================================
+function playNative(id) {
+  const phoneme = PHONEMES.find(p => p.id === id);
+  if (!phoneme) return;
+
+  if (!window.speechSynthesis) {
+    notify('Speech not supported in this browser');
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  // Speak the example word at slow rate for clarity
+  const utterance = new SpeechSynthesisUtterance(phoneme.ttsWord);
+  utterance.rate = 0.75;
+  utterance.pitch = 1.0;
+  utterance.lang = 'en-GB';
+
+  // Also speak 3 example words for context
+  const wordsUtterance = new SpeechSynthesisUtterance(phoneme.words.slice(0, 3).join(', '));
+  wordsUtterance.rate = 0.75;
+  wordsUtterance.lang = 'en-GB';
+
+  speechSynthesis.speak(utterance);
+  speechSynthesis.speak(wordsUtterance);
+
+  notify('▶ Playing: ' + phoneme.words.slice(0,3).join(', '));
+}
+
+// ============================================================
+// AUDIO — RECORD (MediaRecorder API)
+// ============================================================
+async function toggleRecord(id) {
+  const btn = document.getElementById('rec-btn-' + id);
+  if (!btn) return;
+
+  if (recordingId === id) {
+    // Stop recording
+    stopRecording(id);
+  } else {
+    // Stop any current recording first
+    if (recordingId) stopRecording(recordingId);
+    // Start recording
+    await startRecording(id);
+  }
+}
+
+async function startRecording(id) {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    notify('Recording not supported in this browser');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const url = URL.createObjectURL(blob);
+      recordings[id] = url;
+      stream.getTracks().forEach(t => t.stop());
+      recordingId = null;
+
+      // Re-render card to show play button
+      const phoneme = PHONEMES.find(p => p.id === id);
+      const cardEl = document.getElementById('card-' + id);
+      if (cardEl && phoneme) cardEl.outerHTML = renderCard(phoneme);
+
+      notify('Recording saved!');
+    };
+
+    recorder.start();
+    mediaRecorders[id] = recorder;
+    recordingId = id;
+
+    const btn = document.getElementById('rec-btn-' + id);
+    if (btn) {
+      btn.textContent = '⏹ Stop';
+      btn.classList.add('recording');
+    }
+
+    notify('🔴 Recording...');
+  } catch (err) {
+    if (err.name === 'NotAllowedError') {
+      notify('Microphone permission denied');
+    } else {
+      notify('Recording error: ' + err.message);
+    }
+  }
+}
+
+function stopRecording(id) {
+  const recorder = mediaRecorders[id];
+  if (recorder && recorder.state !== 'inactive') {
+    recorder.stop();
+  }
+  delete mediaRecorders[id];
+  recordingId = null;
+
+  const btn = document.getElementById('rec-btn-' + id);
+  if (btn) {
+    btn.textContent = '🎤 Record';
+    btn.classList.remove('recording');
+  }
+}
+
+function playRecording(id) {
+  const url = recordings[id];
+  if (!url) { notify('No recording found'); return; }
+  const audio = new Audio(url);
+  audio.play();
+  notify('▶ Playing your recording...');
+}
+
+// ============================================================
+// NOTIFICATION
+// ============================================================
+let notifTimer;
+function notify(msg) {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadProgress();
+loadRecordings();
+renderGrid();
+</script>
+
+</body>
+</html>
